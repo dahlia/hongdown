@@ -1,0 +1,34 @@
+[changelog]
+path = "CHANGES.md"
+title = "Hongdown changelog"
+unreleased-heading = "To be released."
+materialize = true
+region-detection = "heading"
+
+[fragments]
+directory = "changes.d"
+next-file = "next"
+
+[links]
+"#" = "https://github.com/dahlia/hongdown/issues/{n}"
+
+[vcs]
+preset = "git"
+
+[check]
+paths = []
+
+[[sections]]
+id = "cli"
+title = "CLI"
+directory = "cli"
+
+[[sections]]
+id = "rust"
+title = "Rust API"
+directory = "rust"
+
+[[sections]]
+id = "javascript"
+title = "JavaScript/TypeScript API"
+directory = "javascript"

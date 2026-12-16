@@ -5,10 +5,16 @@ bun = "latest"
 deno = "latest"
 "github:pnpm/pnpm" = "latest"
 "cargo:wasm-pack" = "latest"
+"github:dahlia/sacho" = "0.4.0"
+
+[tasks.bump-version]
+description = "Set the next Hongdown version in Cargo and Sacho"
+usage = 'arg "<version>" help="Next development version (e.g., 0.5.5)"'
+run = "node scripts/bump-version.mjs"
 
 [tasks.fmt]
 description = "Format all files"
-depends = ["fmt:rust", "fmt:markdown"]
+depends = ["fmt:rust", "fmt:markdown", "fmt:changelog"]
 
 [tasks."fmt:rust"]
 description = "Format Rust code"
@@ -18,9 +24,13 @@ run = "cargo fmt"
 description = "Format Markdown files"
 run = "cargo run -- --write"
 
+[tasks."fmt:changelog"]
+description = "Format changelog fragments with Sacho"
+run = "sacho fmt"
+
 [tasks.check]
 description = "Run all quality checks"
-depends = ["check:clippy", "check:fmt", "check:type", "check:markdown", "check:vscode"]
+depends = ["check:clippy", "check:fmt", "check:type", "check:markdown", "check:changelog", "check:vscode"]
 
 [tasks."check:clippy"]
 description = "Run clippy linter"
@@ -37,6 +47,10 @@ run = "cargo check"
 [tasks."check:markdown"]
 description = "Check Markdown formatting"
 run = "cargo run -- --check"
+
+[tasks."check:changelog"]
+description = "Check changelog fragments and their generated preview"
+run = "sacho check"
 
 [tasks."check:vscode"]
 description = "Type-check the VS Code extension"

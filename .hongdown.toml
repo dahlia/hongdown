@@ -1,5 +1,13 @@
 include = ["*.md", "**/*.md"]
-exclude = ["target/**", "**/node_modules/**", "demo/src/sample.md"]
+exclude = [
+  "target/**",
+  "**/node_modules/**",
+  "demo/src/sample.md",
+  # Sacho manages these files and resolves references in fragments at compile time.
+  "CHANGES.md",
+  "changes.d/**",
+  ".agents/skills/sacho/**",
+]
 
 [heading]
 sentence_case = true

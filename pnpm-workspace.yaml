@@ -3,3 +3,9 @@ packages:
   - demo
 allowBuilds:
   esbuild: true
+skills:
+  dirs:
+    - .agents/skills
+permissions:
+  "@dahlia/sacho@https://codeload.github.com/dahlia/sacho/tar.gz/f46a8bde7b518135651521cb8e7718b0f319cafd":
+    skills: [sacho]
