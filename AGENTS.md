@@ -99,6 +99,16 @@ run quality checks before each commit:
 mise generate git-pre-commit --task=check --write
 ~~~~
 
+Run `mise install` to install the Sacho CLI.  Run `pnpm install` to link the
+official Sacho skill from its GitHub repository into *.agents/skills/sacho/*.
+Claude Code reads the same skills through the *.claude/skills* symlink.
+Before merging release branches, set up the local Sacho merge drivers once
+per clone.
+
+~~~~ bash
+mise exec -- sacho init --no-interactive --integration-executable sacho
+~~~~
+
 ### Building
 
 ~~~~ bash
@@ -184,6 +194,7 @@ This runs:
 
  -  `mise run fmt:rust` - Format Rust code with `cargo fmt`
  -  `mise run fmt:markdown` - Format Markdown files with Hongdown
+ -  `mise run fmt:changelog` - Format changelog fragments with Sacho
 
 ### Quality checks
 
@@ -199,6 +210,7 @@ This runs all checks in parallel:
  -  `mise run check:fmt` - Check code formatting
  -  `mise run check:type` - Run Rust type checking
  -  `mise run check:markdown` - Check Markdown formatting
+ -  `mise run check:changelog` - Check Sacho fragments and the generated preview
  -  `mise run check:vscode` - Type-check the VS Code extension
  -  `mise run check:website` - Type-check the website and validate style
     guide anchors
@@ -264,71 +276,59 @@ Additional TDD guidelines:
     Include credit via the `Assisted-by:` trailer instead of
     `Co-authored-by:`, which is reserved for human co-authors.
 
-### Changelog (*CHANGES.md*)
+### Changelog
 
-This repository uses *CHANGES.md* as a human-readable changelog.  Follow these
-conventions:
+[Sacho] generates the unreleased section of *CHANGES.md* from the fragments
+in *changes.d/*.  Keep the generated section and its source fragments together
+in the same change.  *changes.d/next* holds the next release version and should
+match *Cargo.toml* during development.
 
- -  *Structure*: Keep entries in reverse chronological order (newest version at
-    the top).
+Use `mise run bump-version <version>` to update Cargo and Sacho together.
 
- -  *Version sections*: Each release is a top-level section:
+Use the section that serves the affected readers.  For a change shared across
+distribution types, add a fragment in each affected section.
 
-    ~~~~
-    Version 0.1.0
-    -------------
-    ~~~~
+| Section ID   | Release notes heading     | Fragment directory      |
+| ------------ | ------------------------- | ----------------------- |
+| `cli`        | CLI                       | *changes.d/cli/*        |
+| `rust`       | Rust API                  | *changes.d/rust/*       |
+| `javascript` | JavaScript/TypeScript API | *changes.d/javascript/* |
 
- -  *Unreleased version*: The next version should start with:
+Give the fragment a short, topic-based name.
 
-    ~~~~
-    To be released.
-    ~~~~
+~~~~ bash
+mise exec -- sacho add --section cli clearer-errors
+~~~~
 
- -  *Released versions*: Use a release-date line right after the version header:
+Write one top-level unordered list.  Use past-tense verbs and describe what
+users will notice, including any steps they need to take to upgrade.  Internal
+changes with no user-visible effect can skip a fragment.  Put issue and
+pull-request references at the end of the first paragraph.  Credit an outside
+contributor after their pull-request reference.
 
-    ~~~~
-    Released on December 30, 2025.
-    ~~~~
+~~~~ markdown
+ -  Fixed an error message to include the path of the unreadable file.
+    [[#123], [#124] by Jane Doe]
+~~~~
 
-    If you need to add brief context (e.g., initial release), keep it on the
-    same sentence:
+Sacho generates the link definitions.  Use `sacho resolve-links <fragment>`
+to pin the final URLs when GitHub redirects a reference to a pull request.
 
-    ~~~~
-    Released on August 21, 2025.  Initial release.
-    ~~~~
+After editing a fragment, regenerate the unreleased section and review it.
 
- -  *Bullets and wrapping*: Use ` -  ` list items, wrap around ~80 columns, and
-    indent continuation lines by 4 spaces so they align with the bullet text.
+~~~~ bash
+mise exec -- sacho sync
+mise exec -- sacho fmt
+mise exec -- sacho preview
+mise exec -- sacho check
+~~~~
 
- -  *Write useful change notes*: Prefer concrete, user-facing descriptions.
-    Include what changed, why it changed, and what users should do differently
-    (especially for breaking changes, deprecations, and security fixes).
+If `sacho sync` asks for confirmation, review the diff before applying it.
+Use the repository's [release skill] to turn the fragments into a dated
+release.  GitHub Releases reads that dated section with `sacho show`.
 
- -  *Multi-paragraph items*: For longer explanations, keep paragraphs inside the
-    same bullet item by indenting them by 4 spaces and separating paragraphs
-    with a blank line (also indented).
-
- -  *Code blocks in bullets*: If a bullet includes code, indent the entire code
-    fence by 4 spaces so it remains part of that list item.  Use `~~~~` fences
-    and specify a language (e.g., `~~~~ rust`).
-
- -  *Nested lists*: If you need sub-items (e.g., a list of added features), use
-    a nested list inside the parent bullet, indented by 4 spaces.
-
- -  *Issue and PR references*: Use `[[#123]]` markers in the text and add
-    reference links at the end of the version section.
-
-    When listing multiple issues/PRs, list them like `[[#123], [#124]]`.
-
-    When the reference is for a PR authored by an external contributor, append
-    `by <NAME>` after the last reference marker (e.g., `[[#123] by Hong Minhee]`
-    or `[[#123], [#124] by Hong Minhee]`).
-
-    ~~~~
-    [#123]: https://github.com/dahlia/hongdown/issues/123
-    [#124]: https://github.com/dahlia/hongdown/pull/124
-    ~~~~
+[Sacho]: https://sacho.dev/
+[release skill]: .agents/skills/release/SKILL.md
 
 
 Development tips

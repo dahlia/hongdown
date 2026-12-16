@@ -600,22 +600,22 @@ impl<'a> Serializer<'a> {
             return None;
         }
 
+        let lines = &self.source_lines[start_idx..=end_idx];
         let mut result = String::new();
-        for i in start_idx..=end_idx {
-            if i > start_idx {
+        for (index, &line) in lines.iter().enumerate() {
+            if index > 0 {
                 result.push('\n');
             }
-            let line = self.source_lines[i];
-            if start_idx == end_idx {
+            if lines.len() == 1 {
                 // Single line: extract from start_col to end_col
                 let start_byte = start_col.saturating_sub(1);
                 let end_byte = end_col;
                 result.push_str(safe_str_slice(line, start_byte, end_byte));
-            } else if i == start_idx {
+            } else if index == 0 {
                 // First line: from start_col to end
                 let start_byte = start_col.saturating_sub(1);
                 result.push_str(safe_str_slice(line, start_byte, line.len()));
-            } else if i == end_idx {
+            } else if index + 1 == lines.len() {
                 // Last line: from start to end_col
                 let end_byte = end_col.min(line.len());
                 result.push_str(safe_str_slice(line, 0, end_byte));

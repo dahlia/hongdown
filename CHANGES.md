@@ -7,6 +7,42 @@ Version 0.6.0
 To be released.
 
 
+Version 0.5.4
+-------------
+
+Released on December 17, 2026.
+
+### CLI
+
+<!-- sacho:section:v1 id=cli -->
+
+ -  Preserve the explicit escape before a bracketed reference link after
+    wrapping it onto a list continuation line. Formatting the result again
+    leaves it unchanged, so `hongdown --check` accepts the first output.
+    [[#41], [#42]]
+
+[#41]: https://github.com/dahlia/hongdown/issues/41
+[#42]: https://github.com/dahlia/hongdown/pull/42
+
+### Rust API
+
+<!-- sacho:section:v1 id=rust -->
+
+ -  Fixed `hongdown::format()` to keep the backslash before a bracketed
+    reference link when wrapping it onto a list continuation line.  Passing
+    the returned string back to `format()` now produces the same string.
+    [[#41], [#42]]
+
+### JavaScript/TypeScript API
+
+<!-- sacho:section:v1 id=javascript -->
+
+ -  Fixed `@hongdown/wasm` to keep the backslash before a bracketed reference
+    link when wrapping it onto a list continuation line.  The Markdown from
+    `await format(markdown)` now stays the same on a second pass.
+    [[#41], [#42]]
+
+
 Version 0.5.3
 -------------
 

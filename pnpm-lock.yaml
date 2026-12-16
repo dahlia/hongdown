@@ -6,7 +6,11 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@dahlia/sacho':
+        specifier: github:dahlia/sacho#0.4.0
+        version: https://codeload.github.com/dahlia/sacho/tar.gz/f46a8bde7b518135651521cb8e7718b0f319cafd
 
   packages/hongdown: {}
 
@@ -183,6 +187,10 @@ packages:
   '@babel/types@7.28.6':
     resolution: {integrity: sha512-0ZrskXVEHSWIqZM/sQZ4EV3jZJXRkio/WCxaqKZP1g//CEWEPSfeZFcms4XeKBCHU0ZKnIkdJeU/kF+eRp5lBg==}
     engines: {node: '>=6.9.0'}
+
+  '@dahlia/sacho@https://codeload.github.com/dahlia/sacho/tar.gz/f46a8bde7b518135651521cb8e7718b0f319cafd':
+    resolution: {gitHosted: true, integrity: sha512-KsOM3mMftyU/dPbWL3Z8b7Aq9v4B2p2HhSRuuAJh+LZOK+K+7xAyaSRVoUZpC18on6baV4N5nZIn5zpJqaTIYQ==, tarball: https://codeload.github.com/dahlia/sacho/tar.gz/f46a8bde7b518135651521cb8e7718b0f319cafd}
+    version: 0.0.0
 
   '@emnapi/core@1.8.1':
     resolution: {integrity: sha512-AvT9QFpxK0Zd8J0jopedNm+w/2fIzvtPKPjqyw9jwvBaReTTqPBk9Hixaz7KbjimP+QNz605/XnjFcDAL2pqBg==}
@@ -1497,6 +1505,8 @@ snapshots:
     dependencies:
       '@babel/helper-string-parser': 7.27.1
       '@babel/helper-validator-identifier': 7.28.5
+
+  '@dahlia/sacho@https://codeload.github.com/dahlia/sacho/tar.gz/f46a8bde7b518135651521cb8e7718b0f319cafd': {}
 
   '@emnapi/core@1.8.1':
     dependencies:

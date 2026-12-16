@@ -6,6 +6,9 @@
     "build": "pnpm -r run build",
     "test": "pnpm -r run test"
   },
+  "devDependencies": {
+    "@dahlia/sacho": "github:dahlia/sacho#0.4.0"
+  },
   "engines": {
     "node": ">=18"
   }

@@ -4,6 +4,10 @@ exclude = [
   "**/node_modules/**",
   "website/src/sample.md",
   "website/src/sample-short.md",
+  # Sacho manages these files and resolves references in fragments at compile time.
+  "CHANGES.md",
+  "changes.d/**",
+  ".agents/skills/sacho/**",
 ]
 
 [heading]

@@ -1,6 +1,6 @@
 //! Integration tests for Hongdown formatter.
 
-use hongdown::{LineWidth, Options, format};
+use hongdown::{LineWidth, Options, format, format_with_warnings};
 
 /// Test that formatting is idempotent (formatting twice produces same result).
 #[test]
@@ -24,6 +24,112 @@ fn main() {}
     let second_pass = format(&first_pass, &options).unwrap();
 
     assert_eq!(first_pass, second_pass, "Formatting should be idempotent");
+}
+
+#[test]
+fn test_preserves_wrapped_bracketed_reference_escape() {
+    let input = concat!(
+        " -  Fixed a change with enough text to push the advisory onto the next line. ",
+        "\\[[advisory]].\n\n",
+        "[advisory]: https://example.com/advisory\n",
+    );
+    let expected = concat!(
+        " -  Fixed a change with enough text to push the advisory onto the next line.\n",
+        "    \\[[advisory]].\n\n",
+        "[advisory]: https://example.com/advisory\n",
+    );
+    let options = Options {
+        line_width: Some(LineWidth::new(80).unwrap()),
+        ..Options::default()
+    };
+
+    let first_pass = format(input, &options).unwrap();
+    assert_eq!(first_pass, expected);
+    let second_pass = format_with_warnings(&first_pass, &options).unwrap();
+    assert_eq!(second_pass.output, first_pass);
+    assert!(second_pass.warnings.is_empty());
+    let crlf = expected.replace('\n', "\r\n");
+    assert_eq!(format(&crlf, &options).unwrap(), expected);
+}
+
+#[test]
+fn test_preserves_bracketed_reference_escapes_at_inline_boundaries() {
+    let definition = "\n\n[advisory]: https://example.com/advisory\n";
+    let options = Options::default();
+    let cases = [
+        (r"\[[advisory]].", r"\[[advisory]]."),
+        (r" -  \[[advisory]].", r" -  \[[advisory]]."),
+        (
+            " -  Text\n    \\[[advisory]].",
+            " -  Text\n    \\[[advisory]].",
+        ),
+        (
+            " -  Text\n\t\\[[advisory]].",
+            " -  Text\n    \\[[advisory]].",
+        ),
+        (
+            " -  한글\n    \\[[advisory]].",
+            " -  한글\n    \\[[advisory]].",
+        ),
+        (
+            ">  -  Text\n>     \\[[advisory]].",
+            ">  -  Text\n>     \\[[advisory]].",
+        ),
+        (" -  Text\n    [[advisory]].", " -  Text\n    [[advisory]]."),
+        (r"\\[[advisory]].", r"\\[[advisory]]."),
+    ];
+
+    for (input, expected) in cases {
+        let input = format!("{input}{definition}");
+        let first_pass = format(&input, &options).unwrap();
+        assert_eq!(first_pass, format!("{expected}{definition}"), "{input:?}");
+        assert_eq!(
+            format(&first_pass, &options).unwrap(),
+            first_pass,
+            "{input:?}"
+        );
+    }
+}
+
+#[test]
+fn test_preserves_bracketed_reference_escape_before_multiline_code() {
+    let input = concat!(
+        "[Status]: work in progress\n",
+        "\\[[advisory]].\n",
+        "`first\nsecond`\n\n",
+        "[advisory]: https://example.com/advisory\n",
+    );
+    let options = Options::default();
+
+    let first_pass = format(input, &options).unwrap();
+    assert!(first_pass.lines().any(|line| line == r"\[[advisory]]."));
+    assert_eq!(format(&first_pass, &options).unwrap(), first_pass);
+}
+
+#[test]
+fn test_bracket_escape_does_not_use_mixed_line_endings() {
+    let input = concat!(
+        "intro\r`xy`[[advisory]].\n",
+        "`x`\\[[advisory]].\n\n",
+        "[advisory]: https://example.com/advisory\n",
+    );
+    let output = format(input, &Options::default()).unwrap();
+
+    assert!(output.lines().any(|line| line == "`xy`[[advisory]]."));
+}
+
+#[test]
+fn test_bracket_escape_does_not_use_source_shifted_by_multiline_definition() {
+    let input = concat!(
+        "[foo\n    - bar]: https://example.com/bar\n",
+        "`x`\\[[advisory]].\n",
+        "filler\n",
+        "`xy`[[advisory]].\n\n",
+        "[advisory]: https://example.com/advisory\n",
+    );
+    let output = format(input, &Options::default()).unwrap();
+
+    assert!(output.lines().any(|line| line == "`xy`[[advisory]]."));
 }
 
 /// Test formatting a complete document with various elements.
