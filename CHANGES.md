@@ -4,7 +4,7 @@ Hongdown changelog
 Version 0.5.4
 -------------
 
-To be released.
+Released on December 17, 2026.
 
 ### CLI
 
