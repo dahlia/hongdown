@@ -1460,7 +1460,28 @@ impl<'a> Serializer<'a> {
         // Collect all inline content first (not needed for single-math spans).
         let mut inline_content = String::new();
         if single_math.is_none() {
-            self.collect_inline_content(node, &mut inline_content);
+            let mut unshifted = None;
+            for child in node.children() {
+                let source = self.escaped_opening_bracket_source(child).filter(|_| {
+                    *unshifted.get_or_insert_with(|| {
+                        // Comrak counts a bare carriage return as a line break,
+                        // but the serializer's str::lines() does not.
+                        let line_counts_match = node.ancestors().last().is_some_and(|root| {
+                            let root = root.data.borrow();
+                            matches!(root.value, NodeValue::Document)
+                                && root.sourcepos.end.line == self.source_lines.len()
+                        });
+                        // Comrak starts inline numbering at the paragraph's
+                        // original line even if it consumed definitions there.
+                        line_counts_match
+                            && node.last_child().is_some_and(|last| {
+                                Self::inline_subtree_end_line(last)
+                                    == node.data.borrow().sourcepos.end.line
+                            })
+                    })
+                });
+                self.collect_inline_node_with_source(child, &mut inline_content, source);
+            }
         }
 
         if self.list_type.is_some() {
@@ -2739,6 +2760,39 @@ mod tests {
         UNRESOLVED_SOURCE_INDEX_ENTRIES,
     };
     use crate::{Options, format_with_warnings};
+
+    #[test]
+    fn test_bracket_escape_does_not_use_shifted_source() {
+        let source = concat!(
+            "[advisory]: https://example.com/advisory\n",
+            "`x`\\[[advisory]].\n",
+            "`xy`[[advisory]].\n",
+        );
+        let options = Options::default();
+        let arena = comrak::Arena::new();
+        let root = comrak::parse_document(&arena, source, &crate::comrak_options(&options));
+        let paragraph = root.first_child().unwrap();
+        let serializer = Serializer::new(&options, source.lines().collect(), true);
+
+        // The unescaped opener reports the same column on the preceding line.
+        assert!(
+            Serializer::inline_subtree_end_line(paragraph.last_child().unwrap())
+                < paragraph.data.borrow().sourcepos.end.line
+        );
+        assert!(
+            paragraph
+                .children()
+                .any(|child| { serializer.escaped_opening_bracket_source(child) == Some(r"\[") })
+        );
+
+        let result = format_with_warnings(source, &options).unwrap();
+        assert!(
+            result
+                .output
+                .lines()
+                .any(|line| line == "`xy`[[advisory]].")
+        );
+    }
 
     #[test]
     fn test_heading_references_render_in_one_pass() {

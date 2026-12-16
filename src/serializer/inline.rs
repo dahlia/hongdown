@@ -337,14 +337,70 @@ impl<'a> Serializer<'a> {
     }
 
     pub(super) fn collect_inline_node<'b>(&mut self, node: &'b AstNode<'b>, content: &mut String) {
+        self.collect_inline_node_with_source(node, content, None);
+    }
+
+    /// Recover the escape that Comrak leaves just outside a lone bracket's Text span.
+    pub(super) fn escaped_opening_bracket_source<'b>(
+        &self,
+        node: &'b AstNode<'b>,
+    ) -> Option<&'a str> {
+        let data = node.data.borrow();
+        let position = data.sourcepos.start;
+        if !matches!(&data.value, NodeValue::Text(text) if text.as_ref() == "[")
+            || data.sourcepos.end != position
+        {
+            return None;
+        }
+
+        let sibling = node.next_sibling()?.data.borrow();
+        let link = sibling.sourcepos.start;
+        if !matches!(&sibling.value, NodeValue::Link(_))
+            || link.line != position.line
+            || position.column.checked_add(1) != Some(link.column)
+        {
+            return None;
+        }
+
+        let line = self
+            .source_lines
+            .get(position.line.checked_sub(1)?)
+            .copied()?;
+        let bracket = position.column.checked_sub(1)?;
+        let escape_start = bracket.checked_sub(1)?;
+        if line.get(escape_start..link.column)? != "\\[[" {
+            return None;
+        }
+        let slashes = line.as_bytes()[..bracket]
+            .iter()
+            .rev()
+            .take_while(|&&byte| byte == b'\\')
+            .count();
+        (slashes % 2 == 1).then(|| &line[escape_start..position.column])
+    }
+
+    pub(super) fn collect_inline_node_with_source<'b>(
+        &mut self,
+        node: &'b AstNode<'b>,
+        content: &mut String,
+        source: Option<&str>,
+    ) {
         match &node.data.borrow().value {
             NodeValue::Text(text) => {
                 // Apply punctuation transformation first
                 let transformed = punctuation::transform_punctuation(text, self.options);
 
                 // Try to preserve escapes from the original source
-                if let Some(source) = self.extract_source(node) {
-                    content.push_str(&Self::escape_text_preserving_source(&transformed, &source));
+                let original;
+                let source = match source {
+                    Some(source) => Some(source),
+                    None => {
+                        original = self.extract_source(node);
+                        original.as_deref()
+                    }
+                };
+                if let Some(source) = source {
+                    content.push_str(&Self::escape_text_preserving_source(&transformed, source));
                 } else {
                     content.push_str(&escape::escape_text(&transformed));
                 }

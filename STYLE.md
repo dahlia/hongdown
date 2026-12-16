@@ -175,6 +175,16 @@ Path: \[identifier\]
 Literal braces: \{json\}
 ~~~~
 
+Keep an explicit escape on the outer opening bracket of a bracketed link
+when wrapping moves it to a continuation line:
+
+~~~~ markdown
+ -  Fixed a change with enough text to push the advisory onto the next line.
+    \[[advisory]].
+
+[advisory]: https://example.com/advisory
+~~~~
+
 *Rationale*: CommonMark allows backslash escapes for ASCII punctuation.
 Preserving explicit escapes keeps formatting idempotent and avoids changing
 rendered output by introducing visible backslashes.
